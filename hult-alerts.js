@@ -7,7 +7,7 @@
 // ── Konfiguration ────────────────────────────────────────────
 var HULT           = window.HULT || {};
 var TYPE           = HULT.type || "sub"; // sub, gift, community, donation, bits eller raid
-var SIMPLE         = TYPE === "donation" || TYPE === "bits" || TYPE === "raid";
+var SIMPLE         = TYPE === "donation" || TYPE === "bits" || TYPE === "raid" || TYPE === "follow";
 var ALERT_DURATION = Math.max(4, HULT.seconds || (SIMPLE ? 8 : 12)) * 1000;
 var TEST_AMOUNT    = HULT.test || 0; // testa ett antal eller belopp
 var TEST_MONTHS    = HULT.test || 0; // testa ett antal månader
@@ -26,6 +26,7 @@ var THEMES = {
   purple: { ac: "#6a38ff", line: "#d9cdff", hot: "#ff6fd0", ink: "#13064a" },
   pink:   { ac: "#dc3aff", line: "#f6d0fb", hot: "#ff7a5c", ink: "#2d0548" },
   donation: { ac: "#fcb636", line: "#fff0cf", hot: "#6dff5c", ink: "#000000", bg: "yellow" },
+  follow: { ac: "#3a9fff", line: "#cdeeff", hot: "#ff4263", ink: "#041c4d", bg: "cyan" },
   raid:   { ac: "#9146ff", line: "#ffffff", hot: "#9146ff", ink: "#000000", bg: "purple" }, // Twitch-lila och svart
   silver: { ac: "#a9adb5", line: "#ffffff", hot: "#6fd0ff", ink: "#1b1d24", bg: "cyan" }
 };
@@ -83,6 +84,11 @@ var BITS = [
   { min:  5000, theme: "cyan",   burst: 100, gif: TENOR + "pT6HQx4wIogAAAAj/twitch-rpx-syria.gif", gem: ["#c9f0ff", "#3fb4ff", "#1682ee", "#0b55b8"] },
   { min: 10000, theme: "red",    burst: 140, gif: TENOR + "cxAQToMOeykAAAAj/twitch-rpx-syria.gif", gem: ["#ffd0c9", "#ff5a4d", "#e02a30", "#a30f25"] }
 ];
+// Hjärtat till follow
+var HEART = '<g transform="translate(-1 -1.5) scale(3.19)"><defs><linearGradient id="hG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8fa6"/><stop offset=".5" stop-color="#ff3f62"/><stop offset="1" stop-color="#c9143f"/></linearGradient><clipPath id="hC"><path d="M16 26.2C8.6 20.8 4.6 16.6 4.6 11.9C4.6 8.3 7.2 5.9 10.3 5.9C12.7 5.9 14.8 7.2 16 9.3C17.2 7.2 19.3 5.9 21.7 5.9C24.8 5.9 27.4 8.3 27.4 11.9C27.4 16.6 23.4 20.8 16 26.2Z"/></clipPath></defs>' +
+  '<path d="M16 26.2C8.6 20.8 4.6 16.6 4.6 11.9C4.6 8.3 7.2 5.9 10.3 5.9C12.7 5.9 14.8 7.2 16 9.3C17.2 7.2 19.3 5.9 21.7 5.9C24.8 5.9 27.4 8.3 27.4 11.9C27.4 16.6 23.4 20.8 16 26.2Z" fill="#041c4d" stroke="#041c4d" stroke-width="5.4" stroke-linejoin="round"/><path d="M16 26.2C8.6 20.8 4.6 16.6 4.6 11.9C4.6 8.3 7.2 5.9 10.3 5.9C12.7 5.9 14.8 7.2 16 9.3C17.2 7.2 19.3 5.9 21.7 5.9C24.8 5.9 27.4 8.3 27.4 11.9C27.4 16.6 23.4 20.8 16 26.2Z" fill="url(#hG)" stroke="#ff3f62" stroke-width="1.6" stroke-linejoin="round"/>' +
+  '<path d="M28 8C29 17 22 23 13 25L18 30L32 20Z" fill="#a80d33" opacity=".5" clip-path="url(#hC)"/><path d="M8 12.6C7.8 10.3 9 8.9 10.9 8.7" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g>';
+
 var BITS_MESSAGE = true; // false = visa inte tittarens meddelande vid bits
 
 // ── Hjälpfunktioner ──────────────────────────────────────────
@@ -124,9 +130,9 @@ function message() {
 
 // Krymper långa namn så de får plats
 function fitName() {
-  var el = $("nt"), size = 50;
+  var el = $("nt"), size = TYPE === "follow" ? 25 : 50, room = TYPE === "follow" ? 330 : 540, min = size * .5;
   el.style.fontSize = size + "px";
-  while (el.offsetWidth > 540 && size > 24) { size -= 2; el.style.fontSize = size + "px"; }
+  while (el.offsetWidth > room && size > min) { size -= 1; el.style.fontSize = size + "px"; }
 }
 
 // Samma stjärna som i ikonerna: 8 långa nålar, 8 korta och en rund kärna
@@ -253,6 +259,7 @@ function show(o) {
   $("aw").classList.toggle("compact", !!o.compact);
   $("aw").classList.toggle("gif", TYPE === "bits");
   $("aw").classList.toggle("wide", TYPE === "raid");
+  $("aw").classList.toggle("follow", TYPE === "follow");
   $("li").onerror = function() {
     if (o.img2) { $("li").src = o.img2; o.img2 = null; }
     else if (o.backup) drawn(o.backup); else $("lw").classList.add("no-img"); };
@@ -303,7 +310,7 @@ var tries = 0;
 function start() {
   // Bara variablerna som alerten måste ha, övriga får saknas
   var need = { sub: ["name", "months"], gift: ["gifter"], community: ["gifter", "amount"],
-               donation: ["name", "amount"], bits: ["name", "amount"], raid: ["name", "count"] }[TYPE];
+               donation: ["name", "amount"], bits: ["name", "amount"], raid: ["name", "count"], follow: ["name"] }[TYPE];
   var waiting = need.some(function(k) { return text("d-" + k).indexOf("{") !== -1; });
   if (waiting && tries++ < 60) { setTimeout(start, 50); return; }
 
@@ -327,6 +334,8 @@ function start() {
     show({ compact: true, look: lvl, img: lvl.gif, img2: CHEER_GIF + lvl.min + "/4.gif", backup: gemIcon.apply(null, lvl.gem),
            name: val("d-name") || "Anonym", bottom: "cheerade " + spaced(bits) + (bits === 1 ? " bit" : " bits"),
            message: BITS_MESSAGE ? message() : null });
+  } else if (TYPE === "follow") {
+    show({ compact: true, look: { theme: "follow", burst: 0 }, svg: HEART, name: val("d-name") || "Okänd", bottom: "följer" });
   } else if (TYPE === "raid") {
     var crew = TEST_AMOUNT || toNumber(val("d-count"));
     show({ compact: true, look: { theme: "raid", burst: 0 }, img: asset("alert-raid.gif"), name: val("d-name") || "Okänd",
